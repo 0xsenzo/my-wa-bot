@@ -1,0 +1,14 @@
+{
+  "name": "w-bot",
+  "version": "1.0.0",
+  "description": "WhatsApp bot powered by Baileys",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.0",
+    "ffmpeg-static": "^5.2.0",
+    "pino": "^9.0.0"
+  }
+}
