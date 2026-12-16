@@ -91,10 +91,14 @@ async function startBot() {
         }
     });
 
-    sock.ev.on('messages.upsert', async ({ messages, type }) => {
-        if (type !== 'notify') return;
-        await handleIncomingMessage(sock, messages[0]);
+        sock.ev.on('messages.upsert', async ({ messages, type }) => {
+        console.log('📥 [UPSERT]', type, messages?.length);
+        for (const msg of messages || []) {
+            if (!msg?.message) continue;
+            await handleIncomingMessage(sock, msg);
+        }
     });
+
 
     sock.ev.on('group-participants.update', async (event) => {
         await handleGroupParticipantsUpdate(sock, event);
