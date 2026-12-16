@@ -35,7 +35,7 @@ async function startBot() {
     const sock = makeWASocket({
         version,
         auth: state,
-        logger: pino({ level: 'info' }),
+        logger: pino({ level: 'warn' }),
         browser: ['Ubuntu', 'Chrome', '22.04.4']
     });
 
