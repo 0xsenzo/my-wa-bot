@@ -37,7 +37,8 @@ async function startBot() {
         version,
         auth: state,
         logger: pino({ level: 'warn' }),
-        browser: ['Ubuntu', 'Chrome', '22.04.4']
+        browser: ['Ubuntu', 'Chrome', '22.04.4'],
+        syncFullHistory: false
     });
 
     let pairingRequested = false;
