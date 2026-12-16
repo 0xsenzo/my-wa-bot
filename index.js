@@ -36,7 +36,7 @@ async function startBot() {
     const sock = makeWASocket({
         version,
         auth: state,
-        logger: pino({ level: 'warn' }),
+        logger: pino({ level: 'silent' }),
         browser: ['Ubuntu', 'Chrome', '22.04.4'],
         syncFullHistory: false
     });
@@ -105,6 +105,14 @@ async function startBot() {
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
         console.log('📥 [UPSERT]', type, messages?.length);
         for (const msg of messages || []) {
+            console.log('🔍 [RAW MSG]', JSON.stringify({
+                id: msg?.key?.id,
+                remoteJid: msg?.key?.remoteJid,
+                participant: msg?.key?.participant,
+                fromMe: msg?.key?.fromMe,
+                hasMsg: Boolean(msg?.message),
+                keys: Object.keys(msg?.message || {})
+            }));
             if (!msg?.message) continue;
             await handleIncomingMessage(sock, msg);
         }
