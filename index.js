@@ -1,7 +1,8 @@
 const {
     default: makeWASocket,
     useMultiFileAuthState,
-    DisconnectReason
+    DisconnectReason,
+    fetchLatestBaileysVersion
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const readline = require('readline');
@@ -29,8 +30,10 @@ function askQuestion(query) {
 
 async function startBot() {
     const { state, saveCreds } = await useMultiFileAuthState(config.AUTH_DIR);
+    const { version } = await fetchLatestBaileysVersion();
 
     const sock = makeWASocket({
+        version,
         auth: state,
         logger: pino({ level: 'silent' }),
         browser: ['Ubuntu', 'Chrome', '22.04.4']
@@ -46,8 +49,12 @@ async function startBot() {
         if (qr && !sock.authState.creds.registered && !pairingRequested) {
             pairingRequested = true;
             try {
-                let rawNum = config.PAIRING_NUMBER;
+                let rawNum = process.env.PAIRING_NUMBER || config.PAIRING_NUMBER;
                 if (!rawNum) {
+                    if (!process.stdin.isTTY) {
+                        console.log('⚠️ Coolify Environment Variables වල PAIRING_NUMBER (උදා: 94716789887) දාලා Redeploy කරන්න!');
+                        return;
+                    }
                     rawNum = await askQuestion(
                         '📱Enter WhatsApp number  (country code , digits  - Ex:-(+947XXXXXXXX): '
                     );
@@ -75,7 +82,7 @@ async function startBot() {
             const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
             console.log('❌ Connection close වුණා. Status:', statusCode);
             if (shouldReconnect) {
-                setTimeout(() => startBot(), 3000);
+                setTimeout(() => startBot(), 5000);
             } else {
                 console.log('🚫 Logged out! auth_info මකලා ආයෙත් pair කරන්න.');
             }
