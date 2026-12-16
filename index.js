@@ -4,6 +4,7 @@ const {
     DisconnectReason,
     fetchLatestBaileysVersion
 } = require('@whiskeysockets/baileys');
+const fs = require('fs');
 const pino = require('pino');
 const readline = require('readline');
 const config = require('./config');
@@ -85,20 +86,28 @@ async function startBot() {
                 setTimeout(() => startBot(), 5000);
             } else {
                 console.log('🚫 Logged out! auth_info මකලා ආයෙත් pair කරන්න.');
+                try {
+                    if (config.AUTH_DIR) {
+                        fs.rmSync(config.AUTH_DIR, { recursive: true, force: true });
+                        console.log('🧹 පරණ auth session folder එක auto-clear කළා:', config.AUTH_DIR);
+                    }
+                } catch (err) {
+                    console.error('❌ auth_info මකන්න බැරි වුණා:', err);
+                }
+                process.exit(1);
             }
         } else if (connection === 'open') {
             console.log('🎉🔥 Bot සාර්ථකව WhatsApp එකට Connect වුණා! ✅');
         }
     });
 
-        sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    sock.ev.on('messages.upsert', async ({ messages, type }) => {
         console.log('📥 [UPSERT]', type, messages?.length);
         for (const msg of messages || []) {
             if (!msg?.message) continue;
             await handleIncomingMessage(sock, msg);
         }
     });
-
 
     sock.ev.on('group-participants.update', async (event) => {
         await handleGroupParticipantsUpdate(sock, event);
