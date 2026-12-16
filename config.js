@@ -38,6 +38,6 @@ module.exports = {
     STICKERS_DIR: stickersDir,
     TEMP_DIR: tempDir,
     PREFIX: custConfig.PREFIX || '.',
-    OWNER_NUMBER: custConfig.OWNER_NUMBER || '+94716789887@s.whatsapp.net',
+    OWNER_NUMBER: custConfig.OWNER_NUMBER || '94716789887@s.whatsapp.net',
     BRAND_FOOTER: custConfig.BRAND_FOOTER || 'Powered by ELEROTZ'
 };
