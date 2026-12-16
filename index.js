@@ -14,6 +14,14 @@ const {
     handleGroupParticipantsUpdate
 } = require('./lib/handlers');
 
+process.on('uncaughtException', (err) => {
+    console.error('⚠️ [UNCAUGHT EXCEPTION]:', err?.message || err);
+});
+
+process.on('unhandledRejection', (reason) => {
+    console.error('⚠️ [UNHANDLED REJECTION]:', reason?.message || reason);
+});
+
 ensureDirs();
 
 function askQuestion(query) {
