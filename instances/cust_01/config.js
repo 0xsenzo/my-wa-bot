@@ -19,7 +19,7 @@ if (fs.existsSync(localConfigPath)) {
     }
 }
 
-const authDir = path.join(instanceDir, 'auth_info');
+const authDir = process.env.AUTH_DIR || (fs.existsSync('/app/auth_info') ? '/app/auth_info' : path.join(instanceDir, 'auth_info'));
 const stickersDir = isCustomInstance
     ? path.join(instanceDir, 'assets', 'stickers')
     : path.join(__dirname, 'assets', 'stickers');
@@ -38,6 +38,6 @@ module.exports = {
     STICKERS_DIR: stickersDir,
     TEMP_DIR: tempDir,
     PREFIX: custConfig.PREFIX || '.',
-    OWNER_NUMBER: custConfig.OWNER_NUMBER || '+94716789887@s.whatsapp.net',
+    OWNER_NUMBER: custConfig.OWNER_NUMBER || '94716789887@s.whatsapp.net',
     BRAND_FOOTER: custConfig.BRAND_FOOTER || 'Powered by ELEROTZ'
 };

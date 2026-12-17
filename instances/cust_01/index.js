@@ -1,8 +1,10 @@
 const {
     default: makeWASocket,
     useMultiFileAuthState,
-    DisconnectReason
+    DisconnectReason,
+    fetchLatestBaileysVersion
 } = require('@whiskeysockets/baileys');
+const fs = require('fs');
 const pino = require('pino');
 const readline = require('readline');
 const config = require('./config');
@@ -11,6 +13,14 @@ const {
     handleIncomingMessage,
     handleGroupParticipantsUpdate
 } = require('./lib/handlers');
+
+process.on('uncaughtException', (err) => {
+    console.error('⚠️ [UNCAUGHT EXCEPTION]:', err?.message || err);
+});
+
+process.on('unhandledRejection', (reason) => {
+    console.error('⚠️ [UNHANDLED REJECTION]:', reason?.message || reason);
+});
 
 ensureDirs();
 
@@ -29,11 +39,14 @@ function askQuestion(query) {
 
 async function startBot() {
     const { state, saveCreds } = await useMultiFileAuthState(config.AUTH_DIR);
+    const { version } = await fetchLatestBaileysVersion();
 
     const sock = makeWASocket({
+        version,
         auth: state,
         logger: pino({ level: 'silent' }),
-        browser: ['Ubuntu', 'Chrome', '22.04.4']
+        browser: ['Ubuntu', 'Chrome', '22.04.4'],
+        syncFullHistory: false
     });
 
     let pairingRequested = false;
@@ -46,10 +59,14 @@ async function startBot() {
         if (qr && !sock.authState.creds.registered && !pairingRequested) {
             pairingRequested = true;
             try {
-                let rawNum = config.PAIRING_NUMBER;
+                let rawNum = process.env.PAIRING_NUMBER || config.PAIRING_NUMBER;
                 if (!rawNum) {
+                    if (!process.stdin.isTTY) {
+                        console.log('⚠️ Coolify Environment Variables වල PAIRING_NUMBER (උදා: 94716789887) දාලා Redeploy කරන්න!');
+                        return;
+                    }
                     rawNum = await askQuestion(
-                        '📱 WhatsApp number එක ගහන්න (country code එක්ක, digits විතරක් - උදා: 947XXXXXXXX): '
+                        '📱Enter WhatsApp number  (country code , digits  - Ex:-(+947XXXXXXXX): '
                     );
                 }
                 const cleanNumber = rawNum.replace(/\D/g, '');
@@ -75,9 +92,18 @@ async function startBot() {
             const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
             console.log('❌ Connection close වුණා. Status:', statusCode);
             if (shouldReconnect) {
-                setTimeout(() => startBot(), 3000);
+                setTimeout(() => startBot(), 5000);
             } else {
                 console.log('🚫 Logged out! auth_info මකලා ආයෙත් pair කරන්න.');
+                try {
+                    if (config.AUTH_DIR) {
+                        fs.rmSync(config.AUTH_DIR, { recursive: true, force: true });
+                        console.log('🧹 පරණ auth session folder එක auto-clear කළා:', config.AUTH_DIR);
+                    }
+                } catch (err) {
+                    console.error('❌ auth_info මකන්න බැරි වුණා:', err);
+                }
+                process.exit(1);
             }
         } else if (connection === 'open') {
             console.log('🎉🔥 Bot සාර්ථකව WhatsApp එකට Connect වුණා! ✅');
@@ -85,8 +111,19 @@ async function startBot() {
     });
 
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
-        if (type !== 'notify') return;
-        await handleIncomingMessage(sock, messages[0]);
+        console.log('📥 [UPSERT]', type, messages?.length);
+        for (const msg of messages || []) {
+            console.log('🔍 [RAW MSG]', JSON.stringify({
+                id: msg?.key?.id,
+                remoteJid: msg?.key?.remoteJid,
+                participant: msg?.key?.participant,
+                fromMe: msg?.key?.fromMe,
+                hasMsg: Boolean(msg?.message),
+                keys: Object.keys(msg?.message || {})
+            }));
+            if (!msg?.message) continue;
+            await handleIncomingMessage(sock, msg);
+        }
     });
 
     sock.ev.on('group-participants.update', async (event) => {
