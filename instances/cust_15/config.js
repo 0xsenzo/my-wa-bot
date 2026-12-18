@@ -1,12 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 
-const custId = (process.env.CUST_ID || 'default').trim();
-const isCustomInstance = custId !== '' && custId !== 'default';
+const rawId = (process.env.CUST_ID || process.env.INSTANCE_ID || '').trim();
+const folderName = path.basename(__dirname);
+const custId = rawId || (/^cust_\d+$/.test(folderName) ? folderName : 'default');
 
-const instanceDir = isCustomInstance
-    ? path.join(__dirname, 'instances', custId)
-    : __dirname;
+const instanceDir = /^cust_\d+$/.test(folderName)
+    ? __dirname
+    : (custId !== 'default' ? path.join(__dirname, 'instances', custId) : __dirname);
 
 const localConfigPath = path.join(instanceDir, 'config.json');
 let custConfig = {};
@@ -19,10 +20,8 @@ if (fs.existsSync(localConfigPath)) {
     }
 }
 
-const authDir = process.env.AUTH_DIR || (fs.existsSync('/app/auth_info') ? '/app/auth_info' : path.join(instanceDir, 'auth_info'));
-const stickersDir = isCustomInstance
-    ? path.join(instanceDir, 'assets', 'stickers')
-    : path.join(__dirname, 'assets', 'stickers');
+const authDir = process.env.AUTH_DIR || path.join(instanceDir, 'auth_info');
+const stickersDir = path.join(instanceDir, 'assets', 'stickers');
 const tempDir = path.join(instanceDir, 'temp');
 
 for (const dir of [authDir, stickersDir, tempDir]) {
@@ -30,6 +29,8 @@ for (const dir of [authDir, stickersDir, tempDir]) {
         fs.mkdirSync(dir, { recursive: true });
     }
 }
+
+console.log(`📁 [${custId}] AUTH_DIR -> ${authDir}`);
 
 module.exports = {
     CUST_ID: custId,
