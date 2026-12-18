@@ -5,7 +5,8 @@ const { spawn } = require('child_process');
 
 const INSTANCES_DIR = path.join(__dirname, 'instances');
 const ROOT_AUTH_DIR = path.join(__dirname, 'auth_info');
-const START_DELAY_MS = 2000;
+const ROOT_DATA_DIR = path.join(__dirname, 'data');
+const START_DELAY_MS = 4000;
 
 function getCustomerFolders() {
   if (!fs.existsSync(INSTANCES_DIR)) return [];
@@ -65,6 +66,7 @@ function startCustomerInstance(custId) {
       CUST_ID: custId,
       INSTANCE_ID: custId,
       INSTANCE_DIR: custPath,
+      DATA_DIR: path.join(custPath, 'data'),
       AUTH_DIR: path.join(custPath, 'auth_info'),
     },
   });
@@ -73,6 +75,9 @@ function startCustomerInstance(custId) {
 function startOwnerInstance() {
   if (!fs.existsSync(ROOT_AUTH_DIR)) {
     fs.mkdirSync(ROOT_AUTH_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(ROOT_DATA_DIR)) {
+    fs.mkdirSync(ROOT_DATA_DIR, { recursive: true });
   }
 
   startProcess({
@@ -83,6 +88,7 @@ function startOwnerInstance() {
       CUST_ID: 'default',
       INSTANCE_ID: 'default',
       INSTANCE_DIR: __dirname,
+      DATA_DIR: ROOT_DATA_DIR,
       AUTH_DIR: ROOT_AUTH_DIR,
     },
   });
@@ -92,7 +98,7 @@ function main() {
   const customers = getCustomerFolders();
   console.log(`📦 Found ${customers.length} customer instances:`, customers);
 
-  // Start owner/root bot first with its own isolated auth_info
+  // Start owner/root bot first with its own isolated auth_info & data
   startOwnerInstance();
 
   customers.forEach((custId, idx) => {

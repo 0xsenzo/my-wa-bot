@@ -11,7 +11,8 @@ const config = require('./config');
 const { ensureDirs } = require('./lib/helpers');
 const {
     handleIncomingMessage,
-    handleGroupParticipantsUpdate
+    handleGroupParticipantsUpdate,
+    handleReceiptUpdate
 } = require('./lib/handlers');
 
 process.on('uncaughtException', (err) => {
@@ -128,6 +129,12 @@ async function startBot() {
 
     sock.ev.on('group-participants.update', async (event) => {
         await handleGroupParticipantsUpdate(sock, event);
+    });
+
+    sock.ev.on('message-receipt.update', (updates) => {
+        if (typeof handleReceiptUpdate === 'function') {
+            handleReceiptUpdate(updates);
+        }
     });
 }
 
