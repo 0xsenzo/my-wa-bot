@@ -1,4 +1,7 @@
 node_modules/
 auth_info/
-instances/
+instances/*/auth_info/
+temp/
+instances/*/temp/
 .env
+*.log
